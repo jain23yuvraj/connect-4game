@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0095FF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Connect 4 — Four in a Row</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Compact Header -->
+    <header class="top-bar">
+      <div class="brand-mini">
+        <span class="disc-mini red"></span>
+        <span class="disc-mini yellow"></span>
+        <span class="brand-name">Connect 4</span>
+      </div>
+      <div class="top-actions">
+        <span id="room-pill" class="room-pill hidden">
+          <span class="room-pill-label">ROOM</span>
+          <strong id="header-room-code">-----</strong>
+        </span>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-leave" class="icon-btn danger hidden" type="button" aria-label="Leave room" title="Leave room">
+          ✕
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- SCREEN 1: HOME -->
+    <main id="screen-home" class="screen active">
+      <div class="card hero-card">
+        <p class="eyebrow">ONLINE MULTIPLAYER · 2 PLAYERS</p>
+        <h1 class="hero-title">One drop wins.</h1>
+
+        <!-- Mini Decorative Board Preview -->
+        <div class="mini-board" aria-hidden="true">
+          <span class="m-slot"></span><span class="m-slot"></span><span class="m-slot"></span><span class="m-slot red"></span><span class="m-slot yellow"></span><span class="m-slot"></span><span class="m-slot"></span>
+          <span class="m-slot"></span><span class="m-slot yellow"></span><span class="m-slot red"></span><span class="m-slot red"></span><span class="m-slot yellow"></span><span class="m-slot"></span><span class="m-slot"></span>
+          <span class="m-slot"></span><span class="m-slot red"></span><span class="m-slot yellow"></span><span class="m-slot yellow"></span><span class="m-slot red"></span><span class="m-slot yellow"></span><span class="m-slot"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="player-name">Your Nickname</label>
+          <input id="player-name" type="text" maxlength="16" placeholder="e.g. Alex" autocomplete="nickname" />
+        </div>
+
+        <div class="color-picker-wrap">
+          <span class="picker-label">Pick Your Disc Color</span>
+          <div class="color-picker" role="group" aria-label="Choose disc color">
+            <button type="button" class="color-option active" data-color="red">
+              <span class="disc-swatch red"></span> Red
+            </button>
+            <button type="button" class="color-option" data-color="yellow">
+              <span class="disc-swatch yellow"></span> Yellow
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-create-room" class="btn btn-primary btn-lg" type="button">
+          Create Room (2 Players)
+        </button>
+
+        <div class="divider"><span>OR JOIN WITH CODE</span></div>
+
+        <div class="join-row">
+          <input id="join-code" type="text" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+          <button id="btn-join-room" class="btn btn-dark" type="button">Join</button>
+        </div>
+
+        <button id="btn-open-rules" class="btn btn-ghost btn-block" type="button">
+          How to Play (Rules)
+        </button>
+
+        <p id="home-error" class="inline-error hidden"></p>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: LOBBY -->
+    <main id="screen-lobby" class="screen">
+      <div class="card lobby-card">
+        <div class="lobby-badge">WAITING FOR PLAYER 2</div>
+        <p class="lobby-hint">Share this code or invite link with a friend</p>
+
+        <button id="btn-copy-code" class="code-display" type="button" title="Tap to copy room code">
+          <span id="lobby-room-code">-----</span>
+          <span class="copy-tag">COPY</span>
+        </button>
+
+        <div class="share-row">
+          <button id="btn-share-link" class="btn btn-ghost btn-sm" type="button">Share Invite Link</button>
+          <button id="btn-swap-colors" class="btn btn-ghost btn-sm host-only hidden" type="button">Swap Colors</button>
+          <button id="btn-add-bot" class="btn btn-ghost btn-sm host-only hidden" type="button">Play vs Bot</button>
+        </div>
+
+        <div id="lobby-players" class="players-grid"></div>
+
+        <div class="lobby-footer">
+          <button id="btn-start-game" class="btn btn-primary btn-lg host-only hidden" type="button">
+            Start Game
+          </button>
+          <p id="lobby-status-msg" class="status-note">Waiting for Player 2 to join…</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 3: PLAYING / FINISHED -->
+    <main id="screen-game" class="screen">
+      <!-- Players & Live Scoreboard -->
+      <div class="scoreboard">
+        <div id="card-red" class="score-pill red-pill">
+          <span class="disc-swatch red"></span>
+          <div class="score-meta">
+            <span id="name-red" class="score-name">Red</span>
+            <span id="tag-red" class="score-tag">Waiting</span>
+          </div>
+          <strong id="wins-red" class="score-num">0</strong>
+        </div>
+
+        <div class="draw-pill">
+          <span>DRAW</span>
+          <strong id="wins-draws">0</strong>
+        </div>
+
+        <div id="card-yellow" class="score-pill yellow-pill">
+          <strong id="wins-yellow" class="score-num">0</strong>
+          <div class="score-meta right">
+            <span id="name-yellow" class="score-name">Yellow</span>
+            <span id="tag-yellow" class="score-tag">Waiting</span>
+          </div>
+          <span class="disc-swatch yellow"></span>
+        </div>
+      </div>
+
+      <!-- Turn / Result Banner -->
+      <div id="status-banner" class="status-banner">
+        <span id="status-text">Red goes first!</span>
+        <span id="status-sub" class="status-sub">Tap any column 1–7</span>
+      </div>
+
+      <!-- Board Container -->
+      <div class="board-container">
+        <!-- Hover/Preview Disc Row (desktop & visual guide) -->
+        <div id="preview-row" class="preview-row" aria-hidden="true"></div>
+
+        <!-- Iconic Vibrant Blue 7×6 Vertical Grid -->
+        <div id="board-frame" class="board-frame">
+          <div id="board-grid" class="board-grid" role="grid" aria-label="Connect 4 grid"></div>
+        </div>
+
+        <!-- Column Numbers 1 through 7 -->
+        <div id="col-numbers" class="col-numbers"></div>
+      </div>
+
+      <!-- Finished Action Bar -->
+      <div id="finished-bar" class="finished-bar hidden">
+        <button id="btn-play-again" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="btn-finish-home" class="btn btn-ghost" type="button">Home</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="rules-title">How to Play Connect 4</h2>
+        <button id="btn-close-rules" class="icon-btn" type="button" aria-label="Close rules">✕</button>
+      </div>
+      <p class="modal-intro">A classic two-player strategy game played on a vertical grid with <strong>7 columns</strong> and <strong>6 rows</strong>.</p>
+      <ol class="rules-list">
+        <li>
+          <strong>Pick a color:</strong> One player takes the <span class="txt-red">red discs</span> and the other takes the <span class="txt-yellow">yellow discs</span>.
+        </li>
+        <li>
+          <strong>Take turns dropping discs:</strong> On your turn, pick any column (<strong>1 through 7</strong>) that isn't full and drop one disc in from the top.
+        </li>
+        <li>
+          <strong>Follow gravity:</strong> Each disc falls straight down to the lowest open slot in that column — you can't float a disc in midair or move pieces once they land.
+        </li>
+        <li>
+          <strong>Line up four to win:</strong> The first player to connect <strong>4 of their own discs</strong> in a straight line wins immediately:
+          <ul class="sub-list">
+            <li>Horizontally (across a row)</li>
+            <li>Vertically (up and down a column)</li>
+            <li>Diagonally (slanted either way)</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Call a draw if it fills up:</strong> If all <strong>42 slots</strong> fill up and neither player has four in a row, the game ends in a tie.
+        </li>
+      </ol>
+      <button id="btn-rules-got-it" class="btn btn-primary btn-lg" type="button">Got It!</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
